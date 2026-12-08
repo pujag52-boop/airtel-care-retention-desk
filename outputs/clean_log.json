@@ -1,0 +1,27 @@
+{
+  "exact_duplicates_dropped": 30,
+  "stale_key_duplicates_dropped": 20,
+  "rejected_subscribers": 12,
+  "imputed_tenure_months": 96,
+  "imputed_monthly_charges_inr": 68,
+  "imputed_support_calls_30d": 25,
+  "billing_mismatch_flagged": 70,
+  "signup_date_invalid_flagged": 18,
+  "subscribers_out": 2388,
+  "tickets_out": 3568,
+  "usage_rows_out": 14328,
+  "rejected_tickets": 14,
+  "rejected_usage_rows": 72,
+  "sha256_run1": "45f820bf700b1b3e275ecadc8ef9cb3a7d402b99b164ec3e9ebd74bd51a7e7a5",
+  "sha256_run2": "45f820bf700b1b3e275ecadc8ef9cb3a7d402b99b164ec3e9ebd74bd51a7e7a5",
+  "sha256_match": true,
+  "sha256_outputs": {
+    "data/clean/subscribers.csv": "45f820bf700b1b3e275ecadc8ef9cb3a7d402b99b164ec3e9ebd74bd51a7e7a5",
+    "data/clean/tickets.csv": "8cf579e944a5a031a1af10181fd24e1293736847168dfa15ad4076876be95949",
+    "data/clean/monthly_usage.csv": "e2a77e36b8c506eaba29aa0e2b256cd563c3ade2df9794f204aa7a2a082d2af6",
+    "outputs/audit_report.csv": "b9584fba0cb464230cea0394a0a3fe6100dccdbb2be0f1b29a6cac162c61f5f5",
+    "outputs/validation_report.csv": "204bb61e01260a4f58b767048ff1a0c6a888c76e6c0f9f48fe1afbdf88af2375",
+    "outputs/rejected_rows.csv": "ae7770a9a1e5a04c7e3f811f7a2e12b113fe4bb29d0e7241e6ace6db959698a8",
+    "outputs/imputation_experiment.csv": "212699f7a14a7993773ac4c2867cc43dcbf61f34f05a99d8c4ca5bcab024efd3"
+  }
+}
