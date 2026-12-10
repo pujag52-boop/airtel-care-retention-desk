@@ -251,21 +251,29 @@ Parts A–D are complete and verified. Part E is in progress; E1 validated extra
 
 ## Trade-off Ledger
 
-The trade-offs documented so far include:
-
-- Part A: Plan-level median imputation achieved the lowest measured MAE.
-- Part B: Engine performance varied by query; the best engine should be selected based on workload measurements.
-- Part C: Larger samples improve statistical power but require reviewing more tickets.
-- Part C: The IQR 1.5 rule balances manual-review workload and detection of unusual resolution times.
-
-- Part D: Logistic Regression achieved the highest cross-validated AUC; class weighting improved churn recall at the cost of accuracy and precision.
-- Part D: A 0.30 outreach threshold produced INR 27,160 net value, INR 460 more than the F1-optimal 0.25 threshold. Doubling contact cost shifted the best tested threshold to 0.70.
-
-Further trade-offs will be added after Part E is completed.
+| Task | Alternatives compared | Measured result and evidence | Choice | What it costs |
+|---|---|---|---|---|
+| A-2 | Global mean, global median, plan median | MAE: INR 194.38, INR 187.15, INR 50.25 respectively (`outputs/imputation_experiment.csv`). | Plan-level median. | Requires reliable plan groups and sufficient observations per group. |
+| B-1 | pandas, SQLite, DuckDB; UNION vs UNION ALL | q07: pandas 0.007954s; q08: DuckDB 0.025001s vs SQLite 0.044602s and pandas 0.444400s. q05: UNION ALL 1,501 rows vs UNION 1,261 (`outputs/engine_comparison.csv`, `outputs/q05_union_comparison.csv`). | Use the engine suited to the query; use UNION ALL when duplicate removal is not required. | Engine performance varies by workload; UNION ALL retains duplicates. |
+| C-2 | Sample sizes 40 and 160 | Power for a four-hour difference increased from 0.2600 to 0.8915; review effort increases by 120 tickets per study. | Sample size 160 when detecting a real difference is important. | More tickets need manual review. |
+| C-4 | IQR k=1.0, 1.5, 3.0 and Z-score 3.0 | Outlier counts: 254, 160, 34 and 64 respectively; IQR 1.5 upper limit 59.9 hours (`outputs/outlier_comparison.csv`). | IQR 1.5 for manual review. | Reviews 160 tickets; stricter rules may miss unusual cases. |
+| D-2 | Logistic Regression, unlimited-depth Decision Tree, gb_lr0.5 | Logistic Regression mean CV AUC 0.8783 vs 0.6708 for the unlimited-depth tree; Logistic Regression fit time 0.1855s (`outputs/model_comparison.csv`). | Logistic Regression. | Linear decision boundary may miss complex relationships. |
+| D-3 | No imbalance correction, class weighting, SMOTE | Class weighting recall 0.7576 vs 0.3485 without correction; precision 0.3731 vs 0.6571 (`outputs/imbalance_comparison.csv`). | Class weighting. | Lower precision and accuracy; more false-positive calls. |
+| D-4 | F1-optimal threshold 0.25 vs net-value threshold 0.30 | Net value INR 26,700 vs INR 27,160 on 478 test subscribers; doubling contact cost moved best tested threshold to 0.70 (`outputs/threshold_evaluation.csv`). | Threshold 0.30 under the stated cost assumptions. | Threshold depends on contact and retention economics. |
+| E-1 | Maximum attempts 1, 2 and 3 | Accepted: 230, 293 and 293; prompt characters: 227,369, 288,558 and 294,709 (`outputs/extraction_tradeoff.csv`). | Two attempts. | Seven tickets remain rejected; a third attempt adds cost without recovery. |
+| E-2 | Article chunks vs overlapping windows; bare vs six-rule prompt | Selected article retrieval: k=3, threshold 0.30, 19 correct, 0 wrong, 11 over-refusals; bare prompt had 16 hallucinations and 4 injections obeyed vs 0 and 0 for six-rule prompt (`outputs/retrieval_eval.csv`, `outputs/prompt_ablation.csv`). | Article chunks, k=3, threshold 0.30, six-rule prompt. | Conservative retrieval refuses some answerable questions; hash embeddings are limited. |
+| E-4 | Urgency-only vs risk-aware priority queue | Risk-aware churn rate 0.6087 vs urgency-only 0.12 and baseline 0.1386; lift 4.39x. Urgency-only queue contains 17 Low-band tickets (`outputs/queue_evaluation.json`). | Risk-aware queue for retention prioritisation. | It contains 23 distinct subscribers among 25 tickets; urgency-only ordering may better preserve strict ticket-age priority. |
 
 ## Decision Memo
 
-The final decision memo will be completed after Parts D and E. The current statistical evidence identifies differences in resolution performance across cities and an association between city and ticket channel. These findings can guide further operational investigation.
+I recommend that the care team use the risk-aware queue to prioritise retention work, while keeping the urgency guardrail so urgent customer issues are not delayed. The selected Logistic Regression model and the 0.30 outreach threshold generated INR 27,160 net value on 478 test subscribers. The risk-aware queue selected 25 tickets and achieved a 60.87% churn rate across 23 distinct subscribers, 4.39 times the 13.86% baseline. Urgency-only selection achieved 12% churn and included 17 Low-risk tickets. For extraction, use a two-attempt limit: 293 of 300 tickets were accepted. For knowledge retrieval, use article chunks with k=3 and threshold 0.30; the evaluation had 19 correct answers and zero wrong answers, with 11 over-refusals.
+
+Three major risks remain:
+1. The project uses synthetic data, so real customer behaviour and business outcomes may differ.
+2. The extraction and answer models are mock stand-ins; their measured quality does not establish production language understanding.
+3. Hash-based embeddings rely on word overlap and can retrieve irrelevant facts or miss semantically related information.
+
+Pilot the workflow with human review, monitor false positives and missed churners, and validate it on real, representative data before operational deployment.
 
 
 ### E1. Validated Ticket Extraction
