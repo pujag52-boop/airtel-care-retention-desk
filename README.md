@@ -247,7 +247,7 @@ The negative coefficient for `autopay` (-0.4106) and the negative coefficients f
 
 ## Remaining Project Work
 
-Part D is complete and verified. Part E is in progress; E1 validated extraction is complete and verified.
+Parts A–D are complete and verified. Part E is in progress; E1 validated extraction and E2 grounded retrieval are complete and verified.
 
 ## Trade-off Ledger
 
@@ -284,3 +284,36 @@ Prompt cleaning reduced the combined text length from 30,747 to 28,469 character
 
 The experiment supports a two-attempt limit for this offline mock setup. It does not establish that real customer messages or a production language model would have the same error rate.
 
+
+### E2. Grounded Retrieval
+
+The retrieval evaluation compared article-level chunks (16 chunks) with
+20-word overlapping windows (44 chunks). Both strategies were tested with
+k values of 1 and 3 and similarity thresholds from 0.15 to 0.40 across
+40 knowledge-base questions. Results are saved in
+`outputs/retrieval_eval.csv`.
+
+The selected configuration is article-level retrieval with k=3 and a
+0.30 similarity threshold (`outputs/rag_choice.json`). It produced
+19 correct answers, 0 wrong answers, 11 over-refusals and 10 correct
+refusals. The zero-wrong-answer selection rule excluded configurations
+that returned incorrect answers, even when they answered more questions.
+The selected configuration achieved Hit@1 of 0.70. Window chunks achieved
+0.7333 Hit@1, but window retrieval with k=3 at threshold 0.30 produced
+8 wrong answers and only 15 correct answers. Smaller chunks can separate
+related facts and reduce the useful context supplied to the answer model.
+
+The threshold creates a trade-off: increasing it reduces unsupported
+answers but increases over-refusals. The selected configuration avoids
+wrong answers in this evaluation, at the cost of refusing 11 answerable
+questions. This is a conservative choice for customer support.
+
+Prompt ablation (`outputs/prompt_ablation.csv`) showed that the bare prompt
+produced 16 hallucinations and obeyed all 4 injection tests. The six-rule
+prompt reduced both results to zero. This demonstrates the value of
+explicit grounding and instruction-boundary rules in this mock experiment.
+
+The retrieval system uses offline hash-based embeddings that reward shared
+words rather than understanding meaning. Its 0.70 article Hit@1 shows that
+retrieval is imperfect. These results use a mock answer model and synthetic
+project data; they do not establish production performance.
