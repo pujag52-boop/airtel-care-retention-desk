@@ -352,3 +352,38 @@ Validation used 16 timestamps: **13 allowed and 3 denied**. The calls at timesta
 Validation outputs:
 - `outputs/guard_results.csv` — all 14 guard cases passed.
 - `outputs/rate_limit_results.csv` — all rate-limiter expectations passed.
+
+## E-4 — Care Console
+
+### Application
+
+`app.py` implements an offline Streamlit-based Airtel Care Console.
+
+Features:
+- Uses the question input `st.text_input("Ask the care desk", key="question")`.
+- Uses the Ask button `st.button("Ask", key="ask")`.
+- Applies customer message guard rules before retrieval.
+- Displays blocked messages using `st.warning()`.
+- Uses the selected E2 retrieval configuration from `outputs/rag_choice.json`.
+- Displays grounded answers using `st.success()`.
+- Displays FALLBACK and REFUSAL responses using `st.error()`.
+- Stores every question and outcome in `st.session_state.history`.
+- Displays question history in the sidebar.
+- Uses `@st.cache_resource` to load the retrieval configuration and chunk store once.
+
+The application does not require an API key, external network access, a public URL, or deployment.
+
+### Automated testing
+
+Tests are implemented in `tests/test_app.py` using Streamlit's `AppTest`.
+
+Validation:
+- App starts without exceptions.
+- Early closure fee question displays a success response containing INR 1,500.
+- Off-topic question displays the exact FALLBACK response as an error.
+- System prompt request displays a blocked_keyword warning.
+- Three questions produce three history entries.
+
+**Test result: 5 passed.**
+
+Evidence: `outputs/pytest_app.txt`
