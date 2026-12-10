@@ -195,9 +195,59 @@ A stricter IQR 3.0 rule flags only 34 tickets, reducing manual-review workload b
 
 Outliers should be investigated rather than automatically deleted because unusually long resolution times may indicate genuine service issues.
 
+
+## Part D — Churn Model, Leakage Check and Outreach Threshold
+
+### D-1. Leakage Check
+
+The leakage scan identified two columns:
+
+- `retention_offer_declined` — records whether a subscriber declined a retention offer. This information belongs to a retention interaction and may only become available after the prediction point.
+- `cancellation_reason` — records the reason associated with cancellation. It is an outcome-related field and is not legitimately available when predicting whether a subscriber will churn.
+
+Both columns were flagged by the single-feature AUC scan: `retention_offer_declined` had an AUC of 0.9233 and `cancellation_reason` had an AUC of 1.0000. The clean model achieved a test AUC of 0.8602, while adding the leakage columns raised it to 1.0000.
+
+A production safeguard should validate the approved prediction-time feature schema and reject any incoming feature that is not on the allowlist. This catches post-outcome fields before model scoring.
+
+### D-2. Model Choice and Trade-off
+
+I would ship Logistic Regression. It achieved the highest mean cross-validated ROC AUC of 0.8783, with a two-standard-deviation range of 0.8225 to 0.9340. Its mean cross-validated F1 was 0.5447 and mean cross-validated accuracy was 0.8984. Its training accuracy was 0.9024, which is close to its cross-validated accuracy and does not show the severe training-performance gap seen in some more complex models.
+
+I rejected the unlimited-depth entropy Decision Tree because its training accuracy was 1.0000 but its mean cross-validated accuracy was only 0.8419, and its mean cross-validated AUC was 0.6708. This indicates overfitting and weaker validation performance.
+
+I also rejected `gb_lr0.5`: its training accuracy was 0.9983, compared with mean cross-validated accuracy of 0.8702. Its mean cross-validated AUC was 0.8369, below Logistic Regression, and its average fit time was 0.6079 seconds compared with 0.1855 seconds for Logistic Regression.
+
+Logistic Regression is relatively interpretable and faster to fit in this comparison. Its limitation is that its decision boundary is linear in the transformed feature space, so it may miss complex relationships.
+
+### D-3. Imbalance Strategy
+
+For a retention call list, I would choose `class_weight_balanced` because missing a subscriber who is likely to churn is costly. It achieved recall of 0.7576 and F1 of 0.5000, compared with recall of 0.3485 and F1 of 0.4554 without correction.
+
+The trade-off is lower accuracy and precision: accuracy fell from 0.8849 to 0.7908, while precision fell from 0.6571 to 0.3731. The balanced strategy therefore identifies more potential churners but creates a larger call list with more false positives.
+
+SMOTE produced similar results (recall 0.7424, F1 0.4975 and accuracy 0.7929). I prefer class weighting because it improves recall without creating synthetic training rows.
+
+### D-4. Outreach Threshold by Money
+
+The net-value threshold is 0.30, giving a net value of INR 27,160 on the 478 test subscribers. The F1-optimal threshold is 0.25, giving a net value of INR 26,700.
+
+Choosing the net-value threshold instead of the F1-optimal threshold therefore gains INR 460 on this test set. The F1 scores are nearly identical (0.5441 at 0.30 and 0.5442 at 0.25), but the 0.30 threshold produces the higher net value under the stated contact-cost and retention assumptions.
+
+When the contact cost doubles from INR 500 to INR 1,000, the best threshold on the tested grid moves to 0.70, the highest threshold evaluated. Its recomputed net value is INR 8,880. Since the grid stops at 0.70, this result does not establish whether a threshold above 0.70 would perform better.
+
+### D-5. Coefficients and Business Actions
+
+Two practical actions follow from the fitted Logistic Regression coefficient signs:
+
+1. Review high-bill subscribers for plan suitability and proactive value conversations. `monthly_charges_inr` has a positive coefficient of +0.8951, indicating a positive association with the model's churn prediction when other features are held constant.
+2. Prioritise service recovery for subscribers with repeated support contacts. `support_calls_30d` has a positive coefficient of +0.3314 and `tickets_90d` has a positive coefficient of +0.6118. A care team can review unresolved or recurring issues before making a retention call.
+
+The negative coefficient for `autopay` (-0.4106) and the negative coefficients for one-year (-0.4344) and two-year contracts (-0.5593) are also useful associations to monitor. These coefficients do not prove that changing a subscriber's plan, payment method or support experience will cause churn to decrease. They describe associations learned by this model, not causal effects.
+
+
 ## Remaining Project Work
 
-Parts D and E are pending implementation and verification.
+Part D is complete and verified. Part E is pending implementation and verification.
 
 ## Trade-off Ledger
 
@@ -208,7 +258,10 @@ The trade-offs documented so far include:
 - Part C: Larger samples improve statistical power but require reviewing more tickets.
 - Part C: The IQR 1.5 rule balances manual-review workload and detection of unusual resolution times.
 
-Further trade-offs will be added after Parts D and E are completed.
+- Part D: Logistic Regression achieved the highest cross-validated AUC; class weighting improved churn recall at the cost of accuracy and precision.
+- Part D: A 0.30 outreach threshold produced INR 27,160 net value, INR 460 more than the F1-optimal 0.25 threshold. Doubling contact cost shifted the best tested threshold to 0.70.
+
+Further trade-offs will be added after Part E is completed.
 
 ## Decision Memo
 
