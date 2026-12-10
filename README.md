@@ -247,7 +247,7 @@ The negative coefficient for `autopay` (-0.4106) and the negative coefficients f
 
 ## Remaining Project Work
 
-Part D is complete and verified. Part E is pending implementation and verification.
+Part D is complete and verified. Part E is in progress; E1 validated extraction is complete and verified.
 
 ## Trade-off Ledger
 
@@ -266,3 +266,21 @@ Further trade-offs will be added after Part E is completed.
 ## Decision Memo
 
 The final decision memo will be completed after Parts D and E. The current statistical evidence identifies differences in resolution performance across cities and an association between city and ticket channel. These findings can guide further operational investigation.
+
+
+### E1. Validated Ticket Extraction
+
+The extraction experiment used the first 300 cleaned tickets, sorted by `ticket_id`, with maximum attempts of 1, 2 and 3. The results are in `outputs/extraction_tradeoff.csv`.
+
+| Maximum attempts | Accepted | Rejected | Mean attempts | Prompt characters |
+|---:|---:|---:|---:|---:|
+| 1 | 230 | 70 | 1.0000 | 227,369 |
+| 2 | 293 | 7 | 1.2333 | 288,558 |
+| 3 | 293 | 7 | 1.2567 | 294,709 |
+
+Two attempts were selected. The second attempt recovered 63 additional tickets compared with one attempt, reducing rejections from 70 to 7. A third attempt accepted no additional tickets and added 6,151 prompt characters, so its extra cost was not justified. The seven remaining rejected tickets had malformed JSON responses after the final allowed attempt.
+
+Prompt cleaning reduced the combined text length from 30,747 to 28,469 characters, a 7.41% reduction (`outputs/prompt_cleaning.json`). Among the 293 accepted extractions, issue-type agreement with the category mapping was 1.0 (100%) (`outputs/extraction_quality.json`).
+
+The experiment supports a two-attempt limit for this offline mock setup. It does not establish that real customer messages or a production language model would have the same error rate.
+
